@@ -33,4 +33,4 @@ Dotfiles de **Sway/Wayland** para Arch Linux. Fuente de verdad: `./.config/` →
 ## Respuestas
 
 - Chat al usuario en **español**.
-- Commits: ver `git-commits.mdc` y `.cursor/commands/auto-commit.md`.
+- Commits: ver `git-commits.mdc` y `~/.cursor/commands/auto-commit.md`.
