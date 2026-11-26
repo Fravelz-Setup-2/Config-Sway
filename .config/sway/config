@@ -10,6 +10,7 @@ set $right l
 
 # === APLICACIONES =============================================================
 bindsym $mod+Return exec kitty
+bindsym --no-repeat $mod+Shift+p exec ~/.local/bin/modo-pesado
 bindsym $mod+f exec firefox
 bindsym $mod+y exec kdenlive
 bindsym $mod+z exec env QT_QPA_PLATFORM=wayland flameshot gui
@@ -20,8 +21,7 @@ bindsym $mod+u floating toggle
 bindsym $mod+Shift+u sticky toggle
 bindsym $mod+o layout toggle split
 bindsym $mod+c kill
-# Zoom×8: lupa centrada en el cursor; otra vez restaura
-bindsym $mod+i exec ~/.config/scripts/window-zoom8-toggle.sh
+# Zoom×8 desactivado (antes: Super+I → window-zoom8-toggle.sh)
 
 # Recargar configuración
 bindsym $mod+Shift+r reload
@@ -30,14 +30,15 @@ bindsym $mod+Shift+r reload
 # bindsym $mod+Shift+c exec tu-script-centrar
 
 # === MENÚS ROFI (Sway) ========================================================
-bindsym $mod+d exec ~/.config/rofi/scripts/selector-app.sh
+# --no-repeat: evita dos rofi si la tecla se repite (flash / ventana fantasma en el layout)
+bindsym --no-repeat $mod+d exec ~/.config/rofi/scripts/selector-app.sh
 # latam: la tecla "=" del teclado US emite ¿ (questiondown). equal queda por si el layout es US.
 bindsym $mod+questiondown exec ~/.local/bin/pyside-calc
 bindsym $mod+equal exec ~/.local/bin/pyside-calc
-bindsym $mod+q exec ~/.config/rofi/scripts/power-menu.sh
-bindsym $mod+a exec ~/.config/rofi/scripts/theme-switcher.sh
-bindsym $mod+w exec ~/.config/rofi/scripts/wallpaper-switcher.sh
-bindsym $mod+e exec ~/.config/rofi/scripts/menu-iconos.sh
+bindsym --no-repeat $mod+q exec ~/.config/rofi/scripts/power-menu.sh
+bindsym --no-repeat $mod+a exec ~/.config/rofi/scripts/theme-switcher.sh
+bindsym --no-repeat $mod+w exec ~/.config/rofi/scripts/wallpaper-switcher.sh
+bindsym --no-repeat $mod+e exec ~/.config/rofi/scripts/menu-iconos.sh
 bindsym $mod+Shift+Return exec ~/.config/scripts/mode-hacker.sh
 
 # === MOVER FOCO (HJKL) ========================================================
@@ -137,8 +138,41 @@ for_window [app_id="flameshot"] border pixel 0, floating enable, fullscreen disa
 # Contador de apagado: flotante, sin barra de título (solo borde fino)
 for_window [title="shutdown-countdown"] floating enable, sticky enable, focus_on_window_activation none, move position center, border pixel 2
 
-# Lupa ×8: overlay a pantalla completa, sin bordes
-for_window [title="window-zoom8"] floating enable, fullscreen enable, border pixel 0
+# Rofi (rofi-git es X11 → Xwayland): sin esto tilea y parte el layout al abrir/cerrar (Win+E, etc.)
+for_window [class="Rofi"] floating enable, sticky enable, border pixel 0
+for_window [app_id="rofi"] floating enable, sticky enable, border pixel 0
+
+# Al abrir Rofi (grab de teclado X11), Vimium C abre un popup de extensión en Firefox:
+# ventana blanca vacía que tilea y parte el layout. Matarla al nacer.
+for_window [app_id="firefox" title="^Extensión:.*Vimium"] kill
+for_window [app_id="firefox" title="^Extension:.*Vimium"] kill
+for_window [app_id="firefox" title="^Extensión:"] floating enable, no_focus
+for_window [app_id="firefox" title="^Extension:"] floating enable, no_focus
+
+# Diálogos / popups (Electron, portal GTK, etc.): no tilear ni robar el layout un segundo
+for_window [window_type="dialog"] floating enable
+for_window [window_type="utility"] floating enable
+for_window [window_type="toolbar"] floating enable
+for_window [window_type="splash"] floating enable
+for_window [window_type="menu"] floating enable
+for_window [window_type="dropdown_menu"] floating enable
+for_window [window_type="popup_menu"] floating enable
+for_window [window_type="tooltip"] floating enable
+for_window [window_type="notification"] floating enable
+for_window [app_id="xdg-desktop-portal-gtk"] floating enable
+for_window [app_id="org.freedesktop.impl.portal.desktop.gtk"] floating enable
+for_window [title="^$"] floating enable
+
+# Solo Mineways: Wine la marca urgente y Sway le devuelve el foco.
+# Flameshot entonces avisa que perdió el foco y no captura.
+# Sigue en mosaico. El tamaño lo fija el propio arranque de Mineways.
+for_window [title="^Mineways"] urgent disable, shortcut_inhibitor disable
+exec_always ~/.config/scripts/mineways-no-urgent.sh
+
+# No saltar de workspace / foco cuando una app mapea una ventana auxiliar
+focus_on_window_activation urgent
+
+# Lupa ×8 desactivada (regla for_window eliminada)
 
 # ==============================================================================
 # ASPECTO
@@ -166,18 +200,35 @@ input type:touchpad {
 }
 
 # ==============================================================================
+# WORKSPACES FIJOS
+# La ventana nace en su sitio aunque la app tarde (Minecraft, Cursor, ChatGPT).
+# ==============================================================================
+
+assign [app_id="com.mojang.minecraft"] workspace number 2
+assign [class="minecraft-launcher"] workspace number 2
+assign [app_id="cursor"] workspace number 3
+assign [class="Cursor"] workspace number 3
+assign [class="Chatgpt"] workspace number 4
+assign [app_id="chatgpt"] workspace number 4
+
+# ==============================================================================
 # AUTOSTART
 # ==============================================================================
 
 exec_always ~/.config/scripts/setwallpaper.sh
 
-exec /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
+# polkit-gnome no está instalado en el sistema; el exec solo corre si existe el binario.
+# Para diálogos de autenticación: sudo pacman -S polkit-gnome
+exec sh -c '[ -x /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 ] && exec /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1'
 exec nm-applet
 exec sh -c 'CFG="$HOME/.config/waybar/config-sway.jsonc"; [ -f "$CFG" ] || CFG="$HOME/.config/waybar/config.jsonc"; exec waybar -c "$CFG"'
 
-exec swaync
+# SwayNC lo arranca systemd (un solo dueño). Importar Wayland antes: la unit
+# exige WAYLAND_DISPLAY y no depende de graphical-session.target.
+exec sh -c 'systemctl --user import-environment DISPLAY WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP && systemctl --user start swaync.service'
 exec bash ~/.config/scripts/fix-audio-defaults.sh
 exec bash ~/.config/scripts/autostart.sh
+exec_always ~/.local/bin/doble-clic
 
 include ~/.config/sway/teclado.conf
 include ~/.config/sway/jarvis.conf

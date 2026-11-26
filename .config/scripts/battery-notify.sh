@@ -25,7 +25,7 @@ find_battery_sysfs() {
 }
 
 notify_msg() {
-  command -v notify-send >/dev/null 2>&1 || return 0
+  command -v notify-send >/dev/null 2>&1 || return 1
   notify-send "$@"
 }
 
@@ -68,13 +68,15 @@ if [ "$cap" -gt "$LOW_RESET" ] || [ "$status" = "Charging" ] || [ "$status" = "F
 fi
 
 if [ "$cap" -ge "$HIGH_TH" ] && [ "$status" = "Charging" ] && [ "$HIGH_SENT" -eq 0 ]; then
-  notify_msg -u normal "Batería" "Carga al ${cap}% — puedes desenchufar el cargador."
-  HIGH_SENT=1
+  if notify_msg -u normal "Batería" "Carga al ${cap}% — puedes desenchufar el cargador."; then
+    HIGH_SENT=1
+  fi
 fi
 
 if [ "$cap" -le "$LOW_TH" ] && [ "$status" = "Discharging" ] && [ "$LOW_SENT" -eq 0 ]; then
-  notify_msg -u critical "Batería baja" "Queda ${cap}% — enchufa el cargador."
-  LOW_SENT=1
+  if notify_msg -u critical "Batería baja" "Queda ${cap}% — enchufa el cargador."; then
+    LOW_SENT=1
+  fi
 fi
 
 save_state

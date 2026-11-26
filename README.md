@@ -61,6 +61,7 @@ Para aplicar **con backup**:
 
 - [Estabilidad de memoria (Arch)](docs/estabilidad-memoria.md) — tuning earlyoom, zram, swappiness y servicios.
 - Aplicar en el sistema: `sudo ./scripts/setup-estabilidad-memoria.sh --phase all --reboot`
+- [Modo pesado](docs/modo-pesado.md) — CPU a tope + apagar chrome para renders/TTS. Atajo `Super+Shift+p`. Helper root: `sudo ./scripts/setup-modo-pesado.sh`.
 
 ### Notificaciones con sonido
 
@@ -106,6 +107,7 @@ Los scripts de rofi viven en `~/.config/rofi/scripts/` (y los scripts generales 
 | `Super+D`           | Lanzador de apps (`drun`, tema `selector-app.rasi`)    | `~/.config/rofi/scripts/selector-app.sh` |
 | `Super+¿`           | Calculadora PySide (expresión → resultado; copia al portapapeles). En layout US: `Super+=` | `~/.local/bin/pyside-calc` |
 | `Super+Q`           | Power menu (apagar/reiniciar/bloquear/suspender/salir) | `~/.config/rofi/scripts/power-menu.sh` |
+| `Super+Shift+P`     | Modo pesado (Rofi: activar / restaurar)                | `~/.local/bin/modo-pesado` |
 | `Super+A`           | Cambiar tema (aplica sway/kitty/waybar/rofi/wallpaper). Sin backup salvo `--backup`. | `~/.config/rofi/scripts/theme-switcher.sh` |
 | `Super+W`           | Cambiar wallpaper (Sway)                               | `~/.config/rofi/scripts/wallpaper-switcher.sh` |
 | `Super+E`           | Menú de iconos/emoji                                   | `~/.config/rofi/scripts/menu-iconos.sh` |

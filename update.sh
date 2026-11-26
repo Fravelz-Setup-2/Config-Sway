@@ -97,6 +97,12 @@ chmod +x "$DST_CONFIG/scripts/window-zoom8-toggle.sh" 2>/dev/null || true
 if [ -f "$DST_CONFIG/scripts/window-zoom8-toggle.sh" ]; then
   ln -sfn "$DST_CONFIG/scripts/window-zoom8-toggle.sh" "$HOME/.local/bin/window-zoom8"
 fi
+chmod +x "$DST_CONFIG/scripts/modo-pesado.sh" \
+  "$DST_CONFIG/rofi/scripts/modo-pesado.sh" \
+  "$DST_CONFIG/scripts/modo-pesado-test.sh" 2>/dev/null || true
+if [ -f "$DST_CONFIG/scripts/modo-pesado.sh" ]; then
+  ln -sfn "$DST_CONFIG/scripts/modo-pesado.sh" "$HOME/.local/bin/modo-pesado"
+fi
 
 # Magnifier Wayland (shmooz) para zoom×8 real del contenido
 ensure_shmooz() {
